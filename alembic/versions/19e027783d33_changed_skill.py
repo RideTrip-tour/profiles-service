@@ -1,7 +1,7 @@
 """changed skill
 
 Revision ID: 19e027783d33
-Revises: a3e6c17d8218
+Revises: 242faf480906
 Create Date: 2026-11-18 16:24:22.243684
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = '19e027783d33'
-down_revision: Union[str, Sequence[str], None] = 'a3e6c17d8218'
+down_revision: Union[str, Sequence[str], None] = '242faf480906'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
