@@ -4,6 +4,7 @@ import pytest
 
 from app.crud.favorite_locations_crud import (
     delete_favorite_location,
+    delete_favorite_locations,
     get_favorite_location,
     get_or_create_favorite_location,
 )
@@ -74,3 +75,27 @@ async def test_delete_favorite_location(db):
 
     db.execute.assert_awaited_once()
     db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_delete_favorite_locations_success(db):
+    await delete_favorite_locations(
+        db=db,
+        location_id=20,
+    )
+
+    db.execute.assert_awaited_once()
+    db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_delete_favorite_locations_filters_by_location_id(db):
+    await delete_favorite_locations(
+        db=db,
+        location_id=20,
+    )
+
+    result = db.execute.await_args.args[0]
+
+    assert result.table.name == "favorite_locations"
+    assert "location_id" in str(result.whereclause)
