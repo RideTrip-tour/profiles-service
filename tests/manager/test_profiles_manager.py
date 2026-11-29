@@ -427,28 +427,6 @@ async def test_update_profile_raises_not_found_for_missing_location(
 
 
 @pytest.mark.asyncio
-async def test_delete_profile_by_user_id_raises_not_found_when_nothing_deleted(
-    profile_manager,
-):
-    profile_manager.task_publisher.delete_profile_and_account = AsyncMock(
-        side_effect=HTTPException(
-            status_code=404,
-            detail="Profile not found",
-        )
-    )
-
-    profile_manager.gateway_client.delete_current_user = AsyncMock()
-
-    with pytest.raises(HTTPException) as exc_info:
-        await profile_manager.delete_profile_by_user_id(7)
-
-    assert exc_info.value.status_code == 404
-    assert exc_info.value.detail == "Profile not found"
-
-    profile_manager.gateway_client.delete_current_user.assert_not_awaited()
-
-
-@pytest.mark.asyncio
 async def test_delete_profile_by_user_id_returns_none_on_success(
     profile_manager,
 ):

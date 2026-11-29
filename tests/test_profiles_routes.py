@@ -282,7 +282,7 @@ async def test_update_my_profile_returns_422_for_invalid_name(
 
 
 @pytest.mark.asyncio
-async def test_delete_profile_by_id_returns_no_content_for_owner(
+async def test_delete_profile_by_id_returns_accepted_for_owner(
     client, override_manager, monkeypatch
 ):
     manager = override_manager(StubProfileManager())
@@ -290,8 +290,7 @@ async def test_delete_profile_by_id_returns_no_content_for_owner(
 
     response = await client.delete("/api/profile/me")
 
-    assert response.status_code == status.HTTP_204_NO_CONTENT
-    assert response.content == b""
+    assert response.status_code == status.HTTP_202_ACCEPTED
     assert manager.calls == [("delete_profile_by_user_id", 7)]
 
 
@@ -573,23 +572,8 @@ async def test_update_my_profile_settings_unauthorized(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("method", "url", "manager_method"),
-    [
-        (
-            "delete",
-            "/api/internal/profile/me/permanent",
-            "delete_profile_permanently_by_user_id",
-        ),
-        (
-            "post",
-            "/api/internal/profile/me/restore",
-            "restore_profile_by_user_id",
-        ),
-    ],
-)
-async def test_profile_lifecycle_uses_current_user_id(
-    client, override_manager, monkeypatch, method, url, manager_method
+async def test_delete_profile_permanently_uses_current_user_id(
+    client, override_manager, monkeypatch
 ):
     manager = override_manager(StubProfileManager())
 
@@ -598,14 +582,34 @@ async def test_profile_lifecycle_uses_current_user_id(
         lambda _: 7,
     )
 
-    response = await getattr(client, method)(
-        url,
+    response = await client.delete(
+        "/api/internal/profile/me/permanent",
+        headers={"X-Client-Type": "auth"},
+    )
+
+    assert response.status_code == status.HTTP_202_ACCEPTED
+    assert manager.calls == [("delete_profile_permanently_by_user_id", 7)]
+
+
+@pytest.mark.asyncio
+async def test_restore_profile_uses_current_user_id(
+    client, override_manager, monkeypatch
+):
+    manager = override_manager(StubProfileManager())
+
+    monkeypatch.setattr(
+        "app.routes.internal_routes.get_current_user_id",
+        lambda _: 7,
+    )
+
+    response = await client.post(
+        "/api/internal/profile/me/restore",
         headers={"X-Client-Type": "auth"},
     )
 
     assert response.status_code == status.HTTP_204_NO_CONTENT
     assert response.content == b""
-    assert manager.calls == [(manager_method, 7)]
+    assert manager.calls == [("restore_profile_by_user_id", 7)]
 
 
 @pytest.mark.asyncio

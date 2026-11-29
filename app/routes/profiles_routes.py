@@ -110,7 +110,7 @@ async def update_my_profile(
     )
 
 
-@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/me", status_code=status.HTTP_202_ACCEPTED)
 async def delete_profile_by_id(
     request: Request,
     manager: ProfileManagerDep,

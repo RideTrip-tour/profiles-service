@@ -10,24 +10,7 @@ from app.schemas.admin_schemas import ProfileCreate as AdminProfileCreate
 from app.schemas.profiles_schemas import ProfileCreate, ProfileUpdate
 
 
-def _soft_delete_profile(profile: Profile | None) -> bool:
-    """
-    Мягкое удаление без коммита
-    """
-    if profile is None:
-        return False
-
-    if not profile.is_active and profile.deleted_at is not None:
-        return True
-
-    profile.soft_delete()
-
-    return True
-
-
-async def _soft_delete_profile_with_commit(
-    db: AsyncSession, profile: Profile | None
-) -> bool:
+async def _soft_delete_profile(db: AsyncSession, profile: Profile | None) -> bool:
     """
     Мягкое удаление с коммитом.
     """
@@ -157,7 +140,7 @@ async def delete_profile_by_user_id(db: AsyncSession, user_id: int) -> bool:
     """
     profile = await _find_by_user_id(db, user_id)
 
-    return await _soft_delete_profile_with_commit(db, profile)
+    return await _soft_delete_profile(db, profile)
 
 
 async def delete_profile_permanently_by_user_id(db: AsyncSession, user_id: int) -> bool:
@@ -177,7 +160,7 @@ async def delete_profile_by_id(db: AsyncSession, profile_id: int) -> bool:
     """
     profile = await _find_by_id(db, profile_id)
 
-    return await _soft_delete_profile_with_commit(db, profile)
+    return await _soft_delete_profile(db, profile)
 
 
 async def update_profile_by_user_id(

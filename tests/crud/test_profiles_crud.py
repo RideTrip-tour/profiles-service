@@ -202,10 +202,10 @@ async def test_get_profile_id_by_user_id_returns_none(db, result_mock):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("function", "identifier", "commit_expected"),
+    ("function", "identifier"),
     [
-        (delete_profile_by_user_id, 7, False),
-        (delete_profile_by_id, 10, True),
+        (delete_profile_by_user_id, 7),
+        (delete_profile_by_id, 10),
     ],
 )
 async def test_delete_profile_by_identifier(
@@ -213,7 +213,6 @@ async def test_delete_profile_by_identifier(
     profile,
     function,
     identifier,
-    commit_expected,
     result_mock,
 ):
     profile.deleted_at = None
