@@ -209,7 +209,11 @@ async def test_get_profile_id_by_user_id_returns_none(db, result_mock):
     ],
 )
 async def test_delete_profile_by_identifier(
-    db, profile, function, identifier, result_mock
+    db,
+    profile,
+    function,
+    identifier,
+    result_mock,
 ):
     profile.deleted_at = None
     profile.is_active = True
@@ -222,6 +226,7 @@ async def test_delete_profile_by_identifier(
     assert result is True
     assert profile.deleted_at is not None
     assert profile.is_active is False
+
     db.delete.assert_not_awaited()
     db.commit.assert_awaited_once()
 

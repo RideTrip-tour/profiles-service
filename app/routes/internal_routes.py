@@ -44,7 +44,7 @@ async def create_new_profile(
 
 @router.delete(
     "/me/permanent",
-    status_code=status.HTTP_204_NO_CONTENT,
+    status_code=status.HTTP_202_ACCEPTED,
     dependencies=[auth_service_dependency],
     responses={
         status.HTTP_403_FORBIDDEN: {
