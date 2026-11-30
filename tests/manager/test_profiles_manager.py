@@ -496,7 +496,7 @@ async def test_add_favorite_location_raises_http_error_when_location_missing(
         fake_check_location_exists,
     )
 
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(HTTPException):
         await profile_manager.add_favorite_location(7, 10)
 
 
