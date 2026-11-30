@@ -1,6 +1,7 @@
 import logging
 from typing import TypeVar
 
+import httpx
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -225,8 +226,15 @@ class ProfileManager:
         logger.info("Profile deleted: profile_id=%s", profile_id)
 
     async def add_favorite_location(self, user_id: int, location_id: int):
-
-        await self.gateway_client.check_location_exists(location_id)
+        try:
+            await self.gateway_client.check_location_exists(location_id)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == status.HTTP_404_NOT_FOUND:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Location not found",
+                ) from exc
+            raise
         favorite_location = await crud_get_or_create_favorite_location(
             self.db,
             user_id,
