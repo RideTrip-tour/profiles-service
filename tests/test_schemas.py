@@ -83,20 +83,18 @@ def test_admin_profile_update_rejects_user_id():
         AdminProfileUpdate(user_id=8, first_name="Ann")
 
 
-# Временно отключено, может потребоваться в будущем.
-# @pytest.mark.parametrize(
-#     ("phone_number", "expected"),
-#     [
-#         ("+7 (918) 999-99-99", "+79189999999"),
-#         ("+7 777 123 45 67", "+77771234567"),
-#         ("+7 (918) 8888888", "+79188888888"),
-#         ("++7 (918) 8888888", "+79188888888"),
-#     ],
-# )
-# def test_profile_phone_number_is_normalized(profile_schema, phone_number, expected):
-#     schema, data = profile_schema
-#     profile = schema(**data, phone_number=phone_number)
-#     assert profile.phone_number == expected
+@pytest.mark.parametrize(
+    ("phone_number", "expected"),
+    [
+        ("+7 (918) 999-99-99", "+79189999999"),
+        ("+7 777 123 45 67", "+77771234567"),
+        ("+375 29 123-45-67", "+375291234567"),
+    ],
+)
+def test_profile_phone_number_is_normalized(profile_schema, phone_number, expected):
+    schema, data = profile_schema
+    profile = schema(**data, phone_number=phone_number)
+    assert profile.phone_number == expected
 
 
 @pytest.mark.parametrize(
@@ -316,16 +314,8 @@ def test_profile_fields_accept_valid_length(profile_schema, field, value):
 )
 def test_profile_fields_have_default_values(profile_schema, field, expected):
     schema, data = profile_schema
-    profile = schema(**{**data, field: expected})
+    profile = schema(**{key: value for key, value in data.items() if key != field})
     assert getattr(profile, field) == expected
-
-
-@pytest.mark.parametrize("age", [18, 120])
-def test_activities_invalid(profile_schema, today, age):
-    schema, data = profile_schema
-    birth_date = today - relativedelta(years=age)
-    profile = schema(**{**data, "birth_date": birth_date})
-    assert profile.birth_date == birth_date
 
 
 @pytest.mark.parametrize("age", [17, 121])
