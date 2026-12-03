@@ -536,32 +536,29 @@ async def test_get_favorite_location_returns_location(monkeypatch, profile_manag
 async def test_get_favorite_location_returns_empty_list_when_no_locations(
     monkeypatch, profile_manager
 ):
-    async def fake_get_favorite_location(db, user_id):
-        assert user_id == 7
-        return []
-
+    get_favorite_location = AsyncMock(return_value=[])
     monkeypatch.setattr(
         "app.services.profiles_manager.crud_get_favorite_location",
-        fake_get_favorite_location,
+        get_favorite_location,
     )
 
     result = await profile_manager.get_favorite_location(7)
+
     assert result == []
+    get_favorite_location.assert_awaited_once_with(profile_manager.db, 7)
 
 
 @pytest.mark.asyncio
 async def test_delete_favorite_location_calls_crud(monkeypatch, profile_manager):
-    async def fake_delete_favorite_location(db, user_id, location_id):
-        assert user_id == 7
-        assert location_id == 10
-
+    delete_favorite_location = AsyncMock()
     monkeypatch.setattr(
         "app.services.profiles_manager.crud_delete_favorite_location",
-        fake_delete_favorite_location,
+        delete_favorite_location,
     )
 
-    result = await profile_manager.delete_favorite_location(7, 10)
-    assert result is None
+    await profile_manager.delete_favorite_location(7, 10)
+
+    delete_favorite_location.assert_awaited_once_with(profile_manager.db, 7, 10)
 
 
 @pytest.mark.asyncio
@@ -602,20 +599,18 @@ async def test_get_profile_settings_raises_not_found(monkeypatch, profile_manage
 
 @pytest.mark.asyncio
 async def test_update_profile_settings_passes_payload_to_crud(
-    profile_settings, monkeypatch, profile_manager
+    profile_settings, redis_client, monkeypatch, profile_manager
 ):
     update_data = {
         "show_profile": False,
     }
+    updated_settings = SimpleNamespace(show_profile=False)
 
     async def fake_get_profile_settings(db, profile_id):
         assert profile_id == 1
         return profile_settings
 
-    async def fake_update_profile_settings(db, settings_arg, payload):
-        assert payload.model_dump(exclude_unset=True) == update_data
-        settings_arg.show_profile = update_data.get("show_profile")
-        return settings_arg
+    update_settings = AsyncMock(return_value=updated_settings)
 
     monkeypatch.setattr(
         "app.services.profiles_manager.crud_get_profile_settings",
@@ -623,12 +618,21 @@ async def test_update_profile_settings_passes_payload_to_crud(
     )
     monkeypatch.setattr(
         "app.services.profiles_manager.crud_update_profile_settings",
-        fake_update_profile_settings,
+        update_settings,
     )
 
     payload = ProfileSettingsUpdate(**update_data)
     result = await profile_manager.update_profile_settings(1, payload)
+
+    update_settings.assert_awaited_once_with(
+        profile_manager.db,
+        profile_settings,
+        payload,
+    )
+    assert result is updated_settings
     assert result.show_profile is False
+    key = profile_manager.cache.profile_keys.get_show_profile(1)
+    assert redis_client.data[key] == "0"
 
 
 @pytest.mark.asyncio
@@ -678,17 +682,20 @@ async def test_get_profile_id_returns_none_when_profile_not_found(
     profile_manager,
     monkeypatch,
 ):
-    async def mock_get_profile_id_by_user_id(user_id, db, is_active):
-        return None
-
+    get_profile_id = AsyncMock(return_value=None)
     monkeypatch.setattr(
         "app.services.profiles_manager.crud_get_profile_id_by_user_id",
-        mock_get_profile_id_by_user_id,
+        get_profile_id,
     )
 
     result = await profile_manager.get_profile_id(user_id=7)
 
     assert result is None
+    get_profile_id.assert_awaited_once_with(
+        db=profile_manager.db,
+        user_id=7,
+        is_active=None,
+    )
     assert redis_client.data == {}
 
 
@@ -717,12 +724,17 @@ async def test_get_show_profile_returns_cached_value(
 async def test_get_show_profile_returns_false_from_cache(
     profile_manager,
     redis_client,
+    monkeypatch,
 ):
     key = profile_manager.cache.profile_keys.get_show_profile(profile_id=7)
     redis_client.data[key] = "0"
+    get_settings = AsyncMock()
+    monkeypatch.setattr(profile_manager, "get_profile_settings", get_settings)
 
     result = await profile_manager.get_show_profile(profile_id=7)
+
     assert result is False
+    get_settings.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -732,20 +744,18 @@ async def test_get_show_profile_loads_from_db_and_caches_value(
     monkeypatch,
 ):
     profile_settings = SimpleNamespace(show_profile=True)
-
-    async def mock_get_profile_settings(*args, **kwargs):
-        return profile_settings
-
+    get_settings = AsyncMock(return_value=profile_settings)
     monkeypatch.setattr(
         profile_manager,
         "get_profile_settings",
-        mock_get_profile_settings,
+        get_settings,
     )
 
     result = await profile_manager.get_show_profile(profile_id=7)
     key = profile_manager.cache.profile_keys.get_show_profile(profile_id=7)
 
     assert result is True
+    get_settings.assert_awaited_once_with(profile_id=7)
     assert redis_client.data[key] == "1"
 
 
@@ -756,18 +766,16 @@ async def test_get_show_profile_caches_false_value(
     monkeypatch,
 ):
     profile_settings = SimpleNamespace(show_profile=False)
-
-    async def mock_get_profile_settings(*args, **kwargs):
-        return profile_settings
-
+    get_settings = AsyncMock(return_value=profile_settings)
     monkeypatch.setattr(
         profile_manager,
         "get_profile_settings",
-        mock_get_profile_settings,
+        get_settings,
     )
 
     result = await profile_manager.get_show_profile(profile_id=7)
     key = profile_manager.cache.profile_keys.get_show_profile(profile_id=7)
 
     assert result is False
+    get_settings.assert_awaited_once_with(profile_id=7)
     assert redis_client.data[key] == "0"
