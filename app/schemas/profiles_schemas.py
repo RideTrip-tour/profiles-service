@@ -29,6 +29,23 @@ PositiveInt32 = Annotated[StrictInt, Field(ge=MIN_VALUE_INTEGER, le=MAX_VALUE_IN
 class ProfileBase(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    first_name: str | None = None
+    last_name: str | None = None
+    phone_number: str | None = None
+    birth_date: date | None = None
+    about_me: str | None = None
+    activities: list[str] = Field(default_factory=list)
+    country_id: int | None = None
+    city_id: int | None = None
+    citizenship: str | None = None
+    gender: Gender = Gender.PREFER_NOT_TO_SAY
+    skill: int | None = None
+
+    # Времено отключено по просьбе тестеров. До подключения бакета
+    # avatar_url: Optional[str] = None
+
+
+class ProfileValidated(ProfileBase):
     first_name: str | None = Field(
         default=None,
         min_length=MIN_LEN_NAME,
@@ -41,8 +58,6 @@ class ProfileBase(BaseModel):
         max_length=MAX_LEN_NAME,
         pattern=PATTERN_NAME,
     )
-    phone_number: str | None = None
-    birth_date: date | None = Field(default=None, description="")
     about_me: str | None = Field(
         default=None,
         min_length=MIN_LEN_ABOUT_ME,
@@ -92,11 +107,11 @@ class ProfileBase(BaseModel):
         return value
 
 
-class ProfileCreate(ProfileBase):
+class ProfileCreate(ProfileValidated):
     pass
 
 
-class ProfileUpdate(ProfileBase):
+class ProfileUpdate(ProfileValidated):
     pass
 
 
