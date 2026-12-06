@@ -45,7 +45,6 @@ async def get_or_create_favorite_location(
         )
         .returning(FavoriteLocation)
     )
-    await db.commit()
     return favorite_location.scalar_one_or_none()
 
 
@@ -69,11 +68,9 @@ async def delete_favorite_location(
             ),
         )
     )
-    await db.commit()
 
 
 async def delete_favorite_locations(db: AsyncSession, location_id: int) -> None:
     await db.execute(
         delete(FavoriteLocation).where(FavoriteLocation.location_id == location_id)
     )
-    await db.commit()

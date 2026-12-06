@@ -17,7 +17,7 @@ async def _update_model[T](
     for key, value in update_data.items():
         setattr(obj, key, value)
 
-    await db.commit()
+    await db.flush()
     await db.refresh(obj)
 
     return obj

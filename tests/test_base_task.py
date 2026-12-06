@@ -37,6 +37,8 @@ async def test_execute_success(db, session_context):
 
     session_factory.assert_called_once_with()
     session_context.__aenter__.assert_awaited_once()
+    db.commit.assert_awaited_once()
+    db.rollback.assert_not_awaited()
     session_context.__aexit__.assert_awaited_once_with(
         None,
         None,
@@ -45,7 +47,10 @@ async def test_execute_success(db, session_context):
 
 
 @pytest.mark.asyncio
-async def test_execute_exception_closes_session(session_context):
+async def test_execute_exception_rollbacks_and_closes_session(
+    db,
+    session_context,
+):
     task = FailingTask()
 
     with (
@@ -58,6 +63,8 @@ async def test_execute_exception_closes_session(session_context):
         await task._execute(10)
 
     session_context.__aenter__.assert_awaited_once()
+    db.rollback.assert_awaited_once()
+    db.commit.assert_not_awaited()
     session_context.__aexit__.assert_awaited_once()
 
     exc_type, exc_value, traceback = session_context.__aexit__.await_args.args
@@ -79,6 +86,8 @@ def test_run_executes_async_task(db, session_context):
     assert result == (10, db)
 
     session_context.__aenter__.assert_awaited_once()
+    db.commit.assert_awaited_once()
+    db.rollback.assert_not_awaited()
     session_context.__aexit__.assert_awaited_once_with(
         None,
         None,

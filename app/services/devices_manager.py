@@ -15,6 +15,7 @@ from app.crud.devices_crud import (
     get_devices as crud_get_devices,
 )
 from app.db.models import ProfileDevice
+from app.db.transaction import commit_on_success
 from app.services.cache_manager import CacheManager
 
 logger = logging.getLogger(__name__)
@@ -25,6 +26,7 @@ class DeviceManager:
         self.db = db
         self.cache = cache
 
+    @commit_on_success
     async def register_device(
         self,
         profile_id: int,
@@ -82,6 +84,7 @@ class DeviceManager:
     ) -> list[ProfileDevice]:
         return await crud_get_devices(self.db, profile_id)
 
+    @commit_on_success
     async def delete_device(self, profile_id: int, device_id: str) -> None:
         deleted = await crud_delete_device(self.db, profile_id, device_id)
         if deleted:

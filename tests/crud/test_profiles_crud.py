@@ -63,7 +63,8 @@ async def test_create_new_profile_creates_profile(db):
         use_city_for_tour_matching=True,
     )
     db.add.assert_called_once_with(created_profile)
-    db.commit.assert_awaited_once()
+    db.flush.assert_awaited_once()
+    db.commit.assert_not_awaited()
     find_by_id.assert_awaited_once_with(db, 10)
 
     assert result is found_profile
@@ -228,7 +229,7 @@ async def test_delete_profile_by_identifier(
     assert profile.is_active is False
 
     db.delete.assert_not_awaited()
-    db.commit.assert_awaited_once()
+    db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -311,11 +312,12 @@ async def test_restore_profile_by_user_id(db, profile):
     assert profile.is_active is True
     assert profile.deleted_at is None
 
+    db.flush.assert_awaited_once()
     find_profile.assert_awaited_once_with(
         db,
         7,
     )
-    db.commit.assert_awaited_once()
+    db.commit.assert_not_awaited()
     db.refresh.assert_awaited_once_with(profile)
 
 
@@ -356,7 +358,7 @@ async def test_delete_profile_permanently_by_user_id(db, profile):
         is_active=False,
     )
     db.delete.assert_awaited_once_with(profile)
-    db.commit.assert_awaited_once()
+    db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio

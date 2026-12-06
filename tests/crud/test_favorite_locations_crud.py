@@ -46,7 +46,7 @@ async def test_get_or_create_favorite_location_returns_location(
 
     assert result is favorite_location
     db.execute.assert_awaited_once()
-    db.commit.assert_awaited_once()
+    db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -62,7 +62,7 @@ async def test_get_or_create_favorite_location_returns_none(db, result_mock):
 
     assert result is None
     db.execute.assert_awaited_once()
-    db.commit.assert_awaited_once()
+    db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -74,7 +74,7 @@ async def test_delete_favorite_location(db):
     )
 
     db.execute.assert_awaited_once()
-    db.commit.assert_awaited_once()
+    db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -85,7 +85,7 @@ async def test_delete_favorite_locations_success(db):
     )
 
     db.execute.assert_awaited_once()
-    db.commit.assert_awaited_once()
+    db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio

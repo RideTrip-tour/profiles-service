@@ -66,6 +66,8 @@ def db():
     db = MagicMock()
     db.execute = AsyncMock()
     db.commit = AsyncMock()
+    db.rollback = AsyncMock()
+    db.flush = AsyncMock()
     db.refresh = AsyncMock()
     db.delete = AsyncMock()
     return db

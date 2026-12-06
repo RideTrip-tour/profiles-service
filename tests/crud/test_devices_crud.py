@@ -39,7 +39,7 @@ async def test_create_or_update_device_creates_new_device(db, result_mock):
     assert result.user_agent == "test-agent"
 
     db.add.assert_called_once_with(result)
-    db.commit.assert_awaited_once()
+    db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -55,7 +55,7 @@ async def test_create_or_update_device_updates_existing_device(db, device, resul
     assert result is device
     assert result.last_seen_at is not None
 
-    db.commit.assert_awaited_once()
+    db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -77,7 +77,7 @@ async def test_delete_device_deletes_existing_device(db, device, result_mock):
     assert result is True
 
     db.delete.assert_awaited_once_with(device)
-    db.commit.assert_awaited_once()
+    db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
