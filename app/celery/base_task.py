@@ -23,7 +23,7 @@ class AsyncDatabaseTask(Task):
                 )
                 await session.commit()
                 return result
-            except Exception:
+            except BaseException:
                 await session.rollback()
                 raise
 

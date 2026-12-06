@@ -22,7 +22,7 @@ def commit_on_success(
             result = await method(self, *args, **kwargs)
             await self.db.commit()
             return result
-        except Exception:
+        except BaseException:
             await self.db.rollback()
             raise
 
