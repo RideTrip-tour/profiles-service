@@ -68,6 +68,7 @@ async def test_create_profile_calls_crud_when_profile_is_missing(
     result = await profile_manager.create_profile(7, ProfileCreate(first_name="Ann"))
 
     assert result is created_profile
+    profile_manager.db.commit.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -129,6 +130,7 @@ async def test_admin_create_profile_calls_crud_when_profile_is_missing(
     )
 
     assert result is created_profile
+    profile_manager.db.commit.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -314,6 +316,7 @@ async def test_update_profile_passes_payload_to_crud(monkeypatch, profile_manage
     )
 
     assert result is updated_profile
+    profile_manager.db.commit.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -335,6 +338,8 @@ async def test_update_profile_raises_not_found_when_crud_returns_none(
 
     assert exc_info.value.status_code == 404
     assert exc_info.value.detail == "Profile not found"
+    profile_manager.db.rollback.assert_awaited_once()
+    profile_manager.db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -559,6 +564,7 @@ async def test_delete_favorite_location_calls_crud(monkeypatch, profile_manager)
     await profile_manager.delete_favorite_location(7, 10)
 
     delete_favorite_location.assert_awaited_once_with(profile_manager.db, 7, 10)
+    profile_manager.db.commit.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -633,6 +639,7 @@ async def test_update_profile_settings_passes_payload_to_crud(
     assert result.show_profile is False
     key = profile_manager.cache.profile_keys.get_show_profile(1)
     assert redis_client.data[key] == "0"
+    profile_manager.db.commit.assert_awaited_once()
 
 
 @pytest.mark.asyncio

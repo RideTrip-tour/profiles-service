@@ -12,7 +12,7 @@ from app.schemas.profiles_schemas import ProfileCreate, ProfileUpdate
 
 async def _soft_delete_profile(db: AsyncSession, profile: Profile | None) -> bool:
     """
-    Мягкое удаление с коммитом.
+    Мягкое удаление.
     """
     if profile is None:
         return False
@@ -21,7 +21,6 @@ async def _soft_delete_profile(db: AsyncSession, profile: Profile | None) -> boo
         return True
 
     profile.soft_delete()
-    await db.commit()
 
     return True
 
@@ -31,7 +30,6 @@ async def _delete_profile(db: AsyncSession, profile: Profile | None) -> bool:
         return False
 
     await db.delete(profile)
-    await db.commit()
     return True
 
 
@@ -43,7 +41,7 @@ async def _update_profile(
 
 async def _restore_profile(db: AsyncSession, profile: Profile) -> Profile:
     profile.restore()
-    await db.commit()
+    await db.flush()
     await db.refresh(profile)
     return profile
 
@@ -62,7 +60,7 @@ async def _create_new_profile(
         **profile_data,
     )
     db.add(created_profile)
-    await db.commit()
+    await db.flush()
     new_profile = await _find_by_id(db, created_profile.id)
     if new_profile is None:
         raise RuntimeError("Created profile was not found")

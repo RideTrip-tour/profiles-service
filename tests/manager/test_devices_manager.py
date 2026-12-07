@@ -52,6 +52,7 @@ async def test_register_device_creates_or_updates_device_when_not_cached(
         '"Windows"',
         "Mozilla/5.0",
     )
+    device_manager.db.commit.assert_awaited_once()
     assert redis_client.data["profile_service:device:7:device-7"] == "7-device-7"
 
 
@@ -169,6 +170,7 @@ async def test_delete_device(device_manager, redis_client, monkeypatch):
     )
 
     delete_device.assert_awaited_once_with(device_manager.db, 7, "device-7")
+    device_manager.db.commit.assert_awaited_once()
     assert key not in redis_client.data
 
 

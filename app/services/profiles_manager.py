@@ -52,6 +52,7 @@ from app.crud.profiles_crud import (
     update_profile_by_user_id as crud_update_profile_by_user_id,
 )
 from app.db.models import FavoriteLocation, ProfileSettings
+from app.db.transaction import commit_on_success
 from app.publishers.task_publisher import TaskPublisher
 from app.schemas.admin_schemas import ProfileCreate as AdminProfileCreate
 from app.schemas.profiles_schemas import (
@@ -82,6 +83,7 @@ class ProfileManager:
         self.gateway_client = gateway_client
         self.task_publisher = task_publisher
 
+    @commit_on_success
     async def create_profile(self, user_id: int, profile_in: ProfileCreate):
         existing_profile = await crud_get_profile_by_user_id(self.db, user_id)
         self._raise_conflict_if_exists(existing_profile)
@@ -98,6 +100,7 @@ class ProfileManager:
         )
         return profile
 
+    @commit_on_success
     async def admin_create_profile(self, profile_in: AdminProfileCreate):
         existing_profile = await crud_get_profile_by_user_id(
             self.db, profile_in.user_id
@@ -176,6 +179,7 @@ class ProfileManager:
             db=self.db, user_id=user_id, is_active=is_active
         )
 
+    @commit_on_success
     async def update_profile_by_user_id(self, user_id: int, payload: ProfileUpdate):
         await self._validate_city_country_level(payload)
         profile = self.get_or_raise_not_found(
@@ -188,6 +192,7 @@ class ProfileManager:
         )
         return profile
 
+    @commit_on_success
     async def restore_profile_by_user_id(self, user_id: int):
         profile = self.get_or_raise_not_found(
             await crud_restore_profile_by_user_id(self.db, user_id)
@@ -195,6 +200,7 @@ class ProfileManager:
         logger.info("Profile updated: profile_id=%s", profile.id)
         return profile
 
+    @commit_on_success
     async def update_profile_by_id(self, profile_id: int, payload: ProfileUpdate):
         await self._validate_city_country_level(payload)
         profile = await crud_update_profile_by_id(self.db, profile_id, payload)
@@ -208,6 +214,7 @@ class ProfileManager:
             "Profile and Account soft-deleted tasks published:: user_id=%s", user_id
         )
 
+    @commit_on_success
     async def delete_profile_permanently_by_user_id(self, user_id: int) -> None:
         deleted = await crud_delete_profile_permanently_by_user_id(self.db, user_id)
         logger.info(
@@ -219,12 +226,14 @@ class ProfileManager:
             user_id,
         )
 
+    @commit_on_success
     async def delete_profile_by_id(self, profile_id: int) -> None:
         deleted = await crud_delete_profile_by_id(self.db, profile_id)
         self._raise_not_found(deleted)
         await self.gateway_client.delete_current_user()
         logger.info("Profile deleted: profile_id=%s", profile_id)
 
+    @commit_on_success
     async def add_favorite_location(self, user_id: int, location_id: int):
         try:
             await self.gateway_client.check_location_exists(location_id)
@@ -254,6 +263,7 @@ class ProfileManager:
     ) -> list[FavoriteLocation]:
         return await crud_get_favorite_location(self.db, user_id)
 
+    @commit_on_success
     async def delete_favorite_location(
         self,
         user_id: int,
@@ -287,6 +297,7 @@ class ProfileManager:
         )
         return profile_settings
 
+    @commit_on_success
     async def update_profile_settings(
         self,
         profile_id: int,

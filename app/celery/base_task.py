@@ -15,11 +15,17 @@ class AsyncDatabaseTask(Task):
 
     async def _execute(self, *args, **kwargs):
         async with AsyncSessionLocalCelery() as session:
-            return await self.run_async(
-                session,
-                *args,
-                **kwargs,
-            )
+            try:
+                result = await self.run_async(
+                    session,
+                    *args,
+                    **kwargs,
+                )
+                await session.commit()
+                return result
+            except BaseException:
+                await session.rollback()
+                raise
 
     async def run_async(self, db: AsyncSession, *args, **kwargs):
         raise NotImplementedError
