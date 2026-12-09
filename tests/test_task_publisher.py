@@ -1,8 +1,7 @@
 from unittest.mock import AsyncMock, call
 
 import pytest
-
-from app.publishers.connectors import PublishResult
+from task_publisher.connectors import PublishResult
 
 
 @pytest.mark.asyncio
@@ -10,7 +9,7 @@ async def test_soft_delete_account_publishes_task(
     task_publisher,
     celery_connector,
 ):
-    expected_result = PublishResult(message_id="task-123")
+    expected_result = PublishResult(task_id="task-123")
     celery_connector.publish = AsyncMock(return_value=expected_result)
 
     result = await task_publisher.soft_delete_account(user_id=10)
@@ -20,7 +19,10 @@ async def test_soft_delete_account_publishes_task(
     celery_connector.publish.assert_awaited_once_with(
         queue="auth",
         task_name="auth.soft_delete_account",
+        args=None,
         kwargs={"user_id": 10},
+        countdown=None,
+        request_id=None,
     )
 
 
@@ -29,7 +31,7 @@ async def test_soft_delete_profile_publishes_task(
     task_publisher,
     celery_connector,
 ):
-    expected_result = PublishResult(message_id="task-123")
+    expected_result = PublishResult(task_id="task-123")
     celery_connector.publish = AsyncMock(return_value=expected_result)
 
     result = await task_publisher.soft_delete_profile(user_id=10)
@@ -39,8 +41,10 @@ async def test_soft_delete_profile_publishes_task(
     celery_connector.publish.assert_awaited_once_with(
         queue="profile",
         task_name="profile.soft_delete_profile",
+        args=None,
         kwargs={"user_id": 10},
         countdown=None,
+        request_id=None,
     )
 
 
@@ -49,7 +53,7 @@ async def test_soft_delete_profile_publishes_task_with_countdown(
     task_publisher,
     celery_connector,
 ):
-    expected_result = PublishResult(message_id="task-123")
+    expected_result = PublishResult(task_id="task-123")
     celery_connector.publish = AsyncMock(return_value=expected_result)
 
     result = await task_publisher.soft_delete_profile(
@@ -62,8 +66,10 @@ async def test_soft_delete_profile_publishes_task_with_countdown(
     celery_connector.publish.assert_awaited_once_with(
         queue="profile",
         task_name="profile.soft_delete_profile",
+        args=None,
         kwargs={"user_id": 10},
         countdown=30,
+        request_id=None,
     )
 
 
@@ -74,8 +80,8 @@ async def test_delete_profile_and_account_publishes_both_tasks(
 ):
     celery_connector.publish = AsyncMock(
         side_effect=[
-            PublishResult(message_id="profile-123"),
-            PublishResult(message_id="account-456"),
+            PublishResult(task_id="profile-123"),
+            PublishResult(task_id="account-456"),
         ]
     )
     celery_connector.revoke = AsyncMock()
@@ -86,13 +92,18 @@ async def test_delete_profile_and_account_publishes_both_tasks(
         call(
             queue="profile",
             task_name="profile.soft_delete_profile",
+            args=None,
             kwargs={"user_id": 10},
             countdown=30,
+            request_id=None,
         ),
         call(
             queue="auth",
             task_name="auth.soft_delete_account",
+            args=None,
             kwargs={"user_id": 10},
+            countdown=None,
+            request_id=None,
         ),
     ]
 
@@ -106,7 +117,7 @@ async def test_delete_profile_and_account_revokes_profile_task_on_error(
 ):
     celery_connector.publish = AsyncMock(
         side_effect=[
-            PublishResult(message_id="profile-123"),
+            PublishResult(task_id="profile-123"),
             ConnectionError("Redis unavailable"),
         ]
     )
@@ -125,7 +136,7 @@ async def test_delete_profile_and_account_reraises_original_error_when_revoke_fa
 ):
     celery_connector.publish = AsyncMock(
         side_effect=[
-            PublishResult(message_id="profile-123"),
+            PublishResult(task_id="profile-123"),
             ConnectionError("Redis unavailable"),
         ]
     )

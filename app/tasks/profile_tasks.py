@@ -1,25 +1,17 @@
-from sqlalchemy.exc import OperationalError, TimeoutError
 from sqlalchemy.ext.asyncio import AsyncSession
+from task_publisher import AsyncDatabaseTask
 
 from app.celery.app import app as celery_app
-from app.celery.base_task import AsyncDatabaseTask
 from app.crud.favorite_locations_crud import delete_favorite_locations
 from app.crud.profiles_crud import delete_profile_by_user_id
+from app.db.database import AsyncSessionLocalCelery
 
 
-class ProfileTask(AsyncDatabaseTask):
-    autoretry_for = (
-        OperationalError,
-        TimeoutError,
-    )
-
-    max_retries = 5
-    retry_backoff = 5
-    retry_backoff_max = 300
-    retry_jitter = True
+class AsyncProfileTask(AsyncDatabaseTask):
+    session_factory = AsyncSessionLocalCelery
 
 
-class SoftDeleteProfileTask(ProfileTask):
+class SoftDeleteProfileTask(AsyncProfileTask):
     name = "profile.soft_delete_profile"
 
     async def run_async(self, db: AsyncSession, user_id: int) -> None:
@@ -29,7 +21,7 @@ class SoftDeleteProfileTask(ProfileTask):
         )
 
 
-class DeleteFavoriteLocationsTask(ProfileTask):
+class DeleteFavoriteLocationsTask(AsyncProfileTask):
     name = "profile.delete_favorite_locations"
 
     async def run_async(self, db: AsyncSession, location_id: int) -> None:
