@@ -1,16 +1,14 @@
 import logging
 
-from app.publishers.connectors import ProtocolConnector, PublishResult
+from task_publisher.connectors import PublishResult
+from task_publisher.task_publisher import BaseTaskPublisher
 
 logger = logging.getLogger(__name__)
 
 
-class TaskPublisher:
-    def __init__(self, connector: ProtocolConnector) -> None:
-        self._connector = connector
-
+class TaskPublisher(BaseTaskPublisher):
     async def soft_delete_account(self, user_id: int) -> PublishResult:
-        return await self._connector.publish(
+        return await self._publish(
             queue="auth",
             task_name="auth.soft_delete_account",
             kwargs={"user_id": user_id},
@@ -21,7 +19,7 @@ class TaskPublisher:
         user_id: int,
         countdown: int | None = None,
     ) -> PublishResult:
-        return await self._connector.publish(
+        return await self._publish(
             queue="profile",
             task_name="profile.soft_delete_profile",
             kwargs={"user_id": user_id},
@@ -40,15 +38,15 @@ class TaskPublisher:
                 "Profile and account deletion tasks published: "
                 "user_id=%s profile_task_id=%s account_task_id=%s",
                 user_id,
-                profile_task.message_id,
-                account_task.message_id,
+                profile_task.task_id,
+                account_task.task_id,
             )
         except Exception:
             try:
-                await self._connector.revoke(profile_task.message_id)
+                await self._connector.revoke(profile_task.task_id)
             except Exception:
                 logger.exception(
                     "Failed to cancel profile deletion task: %s",
-                    profile_task.message_id,
+                    profile_task.task_id,
                 )
             raise
