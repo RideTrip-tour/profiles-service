@@ -55,7 +55,7 @@ jobs:
     with:
       image-ref: ${{ needs.build.outputs.image_ref }}
       swarm-service: ${{ vars.AUTH_SWARM_SERVICE || 'apps_profile-service' }}
-      swarm-worker-service: apps_profile-worker
+      swarm-worker-service: workers_profile-worker
       environment: DEV
     secrets: inherit
 
